@@ -320,9 +320,9 @@ export function BookingClient({
         className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start"
       >
         {/* Left: Step Selection Flow */}
-        <div className="lg:col-span-8 space-y-12">
+        <div className="lg:col-span-8 flex flex-col gap-14">
           {/* Step 01: Services */}
-          <fieldset className="border-0 p-0 m-0">
+          <fieldset className="border-0 p-0">
             <legend className="flex items-center gap-4 mb-6 w-full">
               <span className="font-headline italic text-2xl text-secondary">
                 01
@@ -397,7 +397,7 @@ export function BookingClient({
           </fieldset>
 
           {/* Step 02: Select Barber */}
-          <fieldset className="border-0 p-0 m-0">
+          <fieldset className="border-0 p-0 mt-2">
             <legend className="flex items-center gap-4 mb-6 w-full">
               <span className="font-headline italic text-2xl text-secondary">
                 02
@@ -407,7 +407,7 @@ export function BookingClient({
               </span>
             </legend>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
+            <div className="grid grid-cols-1 min-[501px]:grid-cols-2 sm:grid-cols-3 gap-3.5">
               <label
                 className={`flex items-center gap-3 p-3.5 rounded-xl cursor-pointer transition-all ${
                   selectedStaffId === "any"
@@ -477,7 +477,7 @@ export function BookingClient({
           </fieldset>
 
           {/* Step 03: Date & Time */}
-          <section aria-labelledby="step-datetime-heading">
+          <section aria-labelledby="step-datetime-heading" className="mt-2">
             <div className="flex items-center gap-4 mb-6">
               <span className="font-headline italic text-2xl text-secondary">
                 03

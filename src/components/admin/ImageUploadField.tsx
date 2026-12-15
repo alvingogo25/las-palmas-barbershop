@@ -48,23 +48,25 @@ export function ImageUploadField({
       >
         {label}
       </label>
-      <div className="flex items-center gap-3">
-        {value && (
-          <img
-            src={assetUrl(value)}
-            alt=""
-            className="w-12 h-12 rounded-lg object-cover bg-surface-container border border-outline-variant/30 shrink-0"
+      <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+        <div className="flex items-center gap-3 flex-1 min-w-0">
+          {value && (
+            <img
+              src={assetUrl(value)}
+              alt=""
+              className="w-12 h-12 rounded-lg object-cover bg-surface-container border border-outline-variant/30 shrink-0"
+            />
+          )}
+          <input
+            id={id}
+            type="text"
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            placeholder="/images/..."
+            className="flex-1 min-w-0 min-h-[44px] px-3.5 py-2 rounded-lg bg-surface-container-lowest border border-outline-variant/60 text-sm text-on-surface"
           />
-        )}
-        <input
-          id={id}
-          type="text"
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          placeholder="/images/..."
-          className="flex-1 min-h-[44px] px-3.5 py-2 rounded-lg bg-surface-container-lowest border border-outline-variant/60 text-sm text-on-surface"
-        />
-        <label className="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-xs font-semibold text-primary cursor-pointer transition-colors">
+        </div>
+        <label className="w-full sm:w-auto shrink-0 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-[44px] rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-xs font-semibold text-primary cursor-pointer transition-colors">
           <span className="material-symbols-outlined text-base">upload</span>
           {uploading ? "Uploading…" : "Upload"}
           <input
