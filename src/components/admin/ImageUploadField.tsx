@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { assetUrl } from "@/lib/default-data";
+import { adminUploadImageApi } from "@/lib/cms-client";
 
 interface ImageUploadFieldProps {
   id: string;
@@ -24,18 +26,12 @@ export function ImageUploadField({
     setUploadError("");
     setUploading(true);
     try {
-      const formData = new FormData();
-      formData.append("file", file);
-      const res = await fetch("/api/admin/upload", {
-        method: "POST",
-        body: formData,
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setUploadError(data.error || "Upload failed.");
+      const result = await adminUploadImageApi(file);
+      if (!result.ok || !result.url) {
+        setUploadError(result.error || "Upload failed.");
         return;
       }
-      onChange(data.url);
+      onChange(result.url);
     } catch {
       setUploadError("Upload failed. Please try again.");
     } finally {
@@ -55,7 +51,7 @@ export function ImageUploadField({
       <div className="flex items-center gap-3">
         {value && (
           <img
-            src={value}
+            src={assetUrl(value)}
             alt=""
             className="w-12 h-12 rounded-lg object-cover bg-surface-container border border-outline-variant/30 shrink-0"
           />

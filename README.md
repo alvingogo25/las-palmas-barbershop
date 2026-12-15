@@ -13,6 +13,12 @@ Built in React (Next.js App Router + Tailwind CSS v4 + SQLite via `node:sqlite`)
   - **Staff Bios**: Manage portraits (with direct local image upload), bios, specialties, editorial card layout, and weekly availability.
   - **Site Content**: Live CMS editing for Hero copy/imagery, Ethos story, Staff headings/quotes, Booking fee & time slots, Hours, Address, Contact, and Location photography.
 
+## Live Preview (GitHub Pages)
+
+- **Preview URL**: https://alvingogo25.github.io/las-palmas-barbershop/
+- On GitHub Pages, the app runs as a static export (`npm run build:pages`) where the Booking flow and `/admin` Studio CMS persist changes interactively in browser `localStorage`.
+- When running locally with `npm run dev`, the app uses the full-stack Next.js API routes and SQLite database at `data/las-palmas.db`.
+
 ## Getting Started
 
 ```bash

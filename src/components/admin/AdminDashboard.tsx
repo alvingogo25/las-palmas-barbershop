@@ -10,6 +10,8 @@ import type {
   StaffMember,
 } from "@/lib/types";
 import { parseTimeSlots } from "@/lib/format";
+import { assetUrl, IS_STATIC_DEMO } from "@/lib/default-data";
+import { logoutAdminApi } from "@/lib/cms-client";
 import { BookingsManager } from "./BookingsManager";
 import { ServicesManager } from "./ServicesManager";
 import { StaffManager } from "./StaffManager";
@@ -23,6 +25,7 @@ interface AdminDashboardProps {
   initialServices: ServiceItem[];
   initialStaff: StaffMember[];
   initialBookings: BookingRecord[];
+  onDemoLogout?: () => void;
 }
 
 const TABS: Array<{ id: AdminTab; label: string; icon: string }> = [
@@ -38,6 +41,7 @@ export function AdminDashboard({
   initialServices,
   initialStaff,
   initialBookings,
+  onDemoLogout,
 }: AdminDashboardProps) {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<AdminTab>("bookings");
@@ -47,8 +51,12 @@ export function AdminDashboard({
   const [bookings, setBookings] = useState<BookingRecord[]>(initialBookings);
 
   async function handleSignOut() {
-    await fetch("/api/admin/logout", { method: "POST" });
-    router.refresh();
+    await logoutAdminApi();
+    if (IS_STATIC_DEMO && onDemoLogout) {
+      onDemoLogout();
+    } else {
+      router.refresh();
+    }
   }
 
   return (
@@ -59,7 +67,7 @@ export function AdminDashboard({
         <div className="max-w-7xl mx-auto px-6 py-4 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3.5">
             <img
-              src={settings.logo_url}
+              src={assetUrl(settings.logo_url)}
               alt={settings.brand_name}
               className="h-9 w-auto object-contain"
             />
@@ -71,6 +79,11 @@ export function AdminDashboard({
                 <span className="text-[10px] font-label uppercase tracking-[0.2em] px-2 py-0.5 rounded-full bg-primary/10 text-primary font-bold">
                   Studio CMS
                 </span>
+                {IS_STATIC_DEMO && (
+                  <span className="text-[10px] font-label uppercase tracking-[0.15em] px-2 py-0.5 rounded-full bg-secondary/10 text-secondary font-bold">
+                    Live Demo
+                  </span>
+                )}
               </div>
               <p className="text-xs text-on-surface-variant">
                 Signed in as {user.name}

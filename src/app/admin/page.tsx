@@ -1,15 +1,6 @@
 import type { Metadata } from "next";
-import { getAdminSession } from "@/lib/auth";
-import {
-  getSiteSettings,
-  listBookings,
-  listServices,
-  listStaff,
-} from "@/lib/db";
-import { AdminLogin } from "@/components/admin/AdminLogin";
-import { AdminDashboard } from "@/components/admin/AdminDashboard";
-
-export const dynamic = "force-dynamic";
+import { getInitialAdminData } from "@/lib/server-data";
+import { AdminGate } from "@/components/admin/AdminGate";
 
 export const metadata: Metadata = {
   title: "Studio CMS | Las Palmas Barbershop",
@@ -18,29 +9,14 @@ export const metadata: Metadata = {
 };
 
 export default async function AdminPage() {
-  const settings = getSiteSettings();
-  const session = await getAdminSession();
-
-  if (!session) {
-    return (
-      <AdminLogin
-        brandName={settings.brand_name}
-        logoUrl={settings.logo_url}
-      />
-    );
-  }
-
-  const services = listServices();
-  const staff = listStaff();
-  const bookings = listBookings();
-
+  const data = await getInitialAdminData();
   return (
-    <AdminDashboard
-      user={{ name: session.name, email: session.email }}
-      initialSettings={settings}
-      initialServices={services}
-      initialStaff={staff}
-      initialBookings={bookings}
+    <AdminGate
+      initialUser={data.user}
+      initialSettings={data.settings}
+      initialServices={data.services}
+      initialStaff={data.staff}
+      initialBookings={data.bookings}
     />
   );
 }

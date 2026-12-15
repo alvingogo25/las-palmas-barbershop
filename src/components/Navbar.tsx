@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { assetUrl } from "@/lib/default-data";
 
 interface NavbarProps {
   brandName: string;
@@ -31,7 +32,7 @@ export function Navbar({ brandName, logoUrl }: NavbarProps) {
           onClick={() => setMobileOpen(false)}
         >
           <img
-            src={logoUrl}
+            src={assetUrl(logoUrl)}
             alt={`${brandName} Logo`}
             width={40}
             height={40}

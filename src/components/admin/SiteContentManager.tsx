@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { SiteSettings } from "@/lib/types";
 import { parseTimeSlots } from "@/lib/format";
+import { adminUpdateSettingsApi } from "@/lib/cms-client";
 import { ImageUploadField } from "./ImageUploadField";
 
 interface SiteContentManagerProps {
@@ -62,18 +63,13 @@ export function SiteContentManager({
     };
 
     try {
-      const res = await fetch("/api/admin/settings", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error || "Failed to save site content.");
+      const result = await adminUpdateSettingsApi(payload);
+      if (!result.ok || !result.settings) {
+        setError(result.error || "Failed to save site content.");
         return;
       }
-      setDraft(data.settings);
-      onChange(data.settings);
+      setDraft(result.settings);
+      onChange(result.settings);
       setNotice("Site content saved and published to the live website.");
     } finally {
       setSaving(false);

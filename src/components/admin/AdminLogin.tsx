@@ -3,13 +3,20 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { assetUrl, IS_STATIC_DEMO } from "@/lib/default-data";
+import { loginAdminApi } from "@/lib/cms-client";
 
 interface AdminLoginProps {
   brandName: string;
   logoUrl: string;
+  onDemoLogin?: (user: { name: string; email: string }) => void;
 }
 
-export function AdminLogin({ brandName, logoUrl }: AdminLoginProps) {
+export function AdminLogin({
+  brandName,
+  logoUrl,
+  onDemoLogin,
+}: AdminLoginProps) {
   const router = useRouter();
   const [email, setEmail] = useState("admin@laspalmas.la");
   const [password, setPassword] = useState("");
@@ -22,17 +29,16 @@ export function AdminLogin({ brandName, logoUrl }: AdminLoginProps) {
     setError("");
     setSubmitting(true);
     try {
-      const res = await fetch("/api/admin/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error || "Sign-in failed.");
+      const result = await loginAdminApi(email, password);
+      if (!result.ok || !result.user) {
+        setError(result.error || "Sign-in failed.");
         return;
       }
-      router.refresh();
+      if (IS_STATIC_DEMO && onDemoLogin) {
+        onDemoLogin(result.user);
+      } else {
+        router.refresh();
+      }
     } catch {
       setError("Network error. Please try again.");
     } finally {
@@ -46,7 +52,7 @@ export function AdminLogin({ brandName, logoUrl }: AdminLoginProps) {
         <div className="text-center mb-8">
           <Link href="/" className="inline-flex items-center gap-3 mb-4">
             <img
-              src={logoUrl}
+              src={assetUrl(logoUrl)}
               alt={`${brandName} Logo`}
               className="h-10 w-auto object-contain"
             />

@@ -2,6 +2,8 @@
 
 import { useRef, useState } from "react";
 import type { StaffLayoutVariant, StaffMember } from "@/lib/types";
+import { assetUrl } from "@/lib/default-data";
+import { adminDeleteStaffApi, adminSaveStaffApi } from "@/lib/cms-client";
 import { ImageUploadField } from "./ImageUploadField";
 
 interface StaffManagerProps {
@@ -94,31 +96,24 @@ export function StaffManager({ staff, onChange }: StaffManagerProps) {
     };
 
     try {
-      const url = form.id ? `/api/admin/staff/${form.id}` : "/api/admin/staff";
-      const method = form.id ? "PATCH" : "POST";
-      const res = await fetch(url, {
-        method,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error || "Could not save staff member.");
+      const result = await adminSaveStaffApi(form.id, payload);
+      if (!result.ok || !result.staff) {
+        setError(result.error || "Could not save staff member.");
         return;
       }
 
       if (form.id) {
         onChange(
           staff
-            .map((s) => (s.id === form.id ? data.staff : s))
+            .map((s) => (s.id === form.id ? result.staff! : s))
             .sort((a, b) => a.sort_order - b.sort_order)
         );
-        setNotice(`Updated ${data.staff.name}'s profile.`);
+        setNotice(`Updated ${result.staff.name}'s profile.`);
       } else {
         onChange(
-          [...staff, data.staff].sort((a, b) => a.sort_order - b.sort_order)
+          [...staff, result.staff].sort((a, b) => a.sort_order - b.sort_order)
         );
-        setNotice(`Added ${data.staff.name} to the team.`);
+        setNotice(`Added ${result.staff.name} to the team.`);
       }
       dialogRef.current?.close();
     } finally {
@@ -130,12 +125,9 @@ export function StaffManager({ staff, onChange }: StaffManagerProps) {
     if (!confirm(`Delete ${member.name}'s profile?`)) return;
     setError("");
     setNotice("");
-    const res = await fetch(`/api/admin/staff/${member.id}`, {
-      method: "DELETE",
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      setError(data.error || "Unable to delete staff member.");
+    const result = await adminDeleteStaffApi(member.id);
+    if (!result.ok) {
+      setError(result.error || "Unable to delete staff member.");
       return;
     }
     onChange(staff.filter((s) => s.id !== member.id));
@@ -185,7 +177,7 @@ export function StaffManager({ staff, onChange }: StaffManagerProps) {
             <div>
               <div className="aspect-[4/3] bg-surface-container-low overflow-hidden relative">
                 <img
-                  src={member.image_url}
+                  src={assetUrl(member.image_url)}
                   alt={member.name}
                   className="w-full h-full object-cover grayscale"
                 />

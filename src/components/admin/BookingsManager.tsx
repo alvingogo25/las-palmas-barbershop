@@ -12,6 +12,11 @@ import {
   formatCurrency,
   toIsoDateString,
 } from "@/lib/format";
+import {
+  adminCreateBookingApi,
+  adminDeleteBookingApi,
+  adminUpdateBookingApi,
+} from "@/lib/cms-client";
 
 interface BookingsManagerProps {
   bookings: BookingRecord[];
@@ -118,28 +123,21 @@ export function BookingsManager({
   async function handleStatusChange(id: number, status: BookingStatus) {
     setError("");
     setNotice("");
-    const res = await fetch(`/api/admin/bookings/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status }),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      setError(data.error || "Failed to update status.");
+    const result = await adminUpdateBookingApi(id, { status });
+    if (!result.ok || !result.booking) {
+      setError(result.error || "Failed to update status.");
       return;
     }
-    onChange(bookings.map((b) => (b.id === id ? data.booking : b)));
-    setNotice(`Updated booking ${data.booking.reference_code} to ${STATUS_META[status].label}.`);
+    onChange(bookings.map((b) => (b.id === id ? result.booking! : b)));
+    setNotice(`Updated booking ${result.booking.reference_code} to ${STATUS_META[status].label}.`);
   }
 
   async function handleDelete(booking: BookingRecord) {
     if (!confirm(`Permanently delete booking ${booking.reference_code} for ${booking.client_name}?`)) {
       return;
     }
-    const res = await fetch(`/api/admin/bookings/${booking.id}`, {
-      method: "DELETE",
-    });
-    if (!res.ok) {
+    const ok = await adminDeleteBookingApi(booking.id);
+    if (!ok) {
       setError("Failed to delete booking.");
       return;
     }
@@ -152,17 +150,12 @@ export function BookingsManager({
     setNewError("");
     setSavingNew(true);
     try {
-      const res = await fetch("/api/admin/bookings", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(newBooking),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setNewError(data.error || "Could not create booking.");
+      const result = await adminCreateBookingApi(newBooking);
+      if (!result.ok || !result.booking) {
+        setNewError(result.error || "Could not create booking.");
         return;
       }
-      onChange([data.booking, ...bookings]);
+      onChange([result.booking, ...bookings]);
       createDialogRef.current?.close();
       setNewBooking((prev) => ({
         ...prev,
@@ -171,7 +164,7 @@ export function BookingsManager({
         client_phone: "",
         notes: "",
       }));
-      setNotice(`Created appointment ${data.booking.reference_code}.`);
+      setNotice(`Created appointment ${result.booking.reference_code}.`);
     } finally {
       setSavingNew(false);
     }
@@ -183,27 +176,22 @@ export function BookingsManager({
     setEditError("");
     setSavingEdit(true);
     try {
-      const res = await fetch(`/api/admin/bookings/${editing.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          service_id: editing.service_id,
-          staff_id: editing.staff_id,
-          booking_date: editing.booking_date,
-          booking_time: editing.booking_time,
-          status: editing.status,
-          notes: editing.notes,
-        }),
+      const result = await adminUpdateBookingApi(editing.id, {
+        service_id: editing.service_id,
+        staff_id: editing.staff_id,
+        booking_date: editing.booking_date,
+        booking_time: editing.booking_time,
+        status: editing.status,
+        notes: editing.notes,
       });
-      const data = await res.json();
-      if (!res.ok) {
-        setEditError(data.error || "Could not update booking.");
+      if (!result.ok || !result.booking) {
+        setEditError(result.error || "Could not update booking.");
         return;
       }
-      onChange(bookings.map((b) => (b.id === editing.id ? data.booking : b)));
+      onChange(bookings.map((b) => (b.id === editing.id ? result.booking! : b)));
       editDialogRef.current?.close();
       setEditing(null);
-      setNotice(`Saved changes to ${data.booking.reference_code}.`);
+      setNotice(`Saved changes to ${result.booking.reference_code}.`);
     } finally {
       setSavingEdit(false);
     }

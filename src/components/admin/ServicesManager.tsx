@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import type { ServiceItem } from "@/lib/types";
 import { formatCurrency } from "@/lib/format";
+import { adminDeleteServiceApi, adminSaveServiceApi } from "@/lib/cms-client";
 
 interface ServicesManagerProps {
   services: ServiceItem[];
@@ -89,35 +90,26 @@ export function ServicesManager({ services, onChange }: ServicesManagerProps) {
     };
 
     try {
-      const url = form.id
-        ? `/api/admin/services/${form.id}`
-        : "/api/admin/services";
-      const method = form.id ? "PATCH" : "POST";
-      const res = await fetch(url, {
-        method,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error || "Could not save service.");
+      const result = await adminSaveServiceApi(form.id, payload);
+      if (!result.ok || !result.service) {
+        setError(result.error || "Could not save service.");
         return;
       }
 
       if (form.id) {
         onChange(
           services
-            .map((s) => (s.id === form.id ? data.service : s))
+            .map((s) => (s.id === form.id ? result.service! : s))
             .sort((a, b) => a.sort_order - b.sort_order)
         );
-        setNotice(`Updated "${data.service.name}".`);
+        setNotice(`Updated "${result.service.name}".`);
       } else {
         onChange(
-          [...services, data.service].sort(
+          [...services, result.service].sort(
             (a, b) => a.sort_order - b.sort_order
           )
         );
-        setNotice(`Added "${data.service.name}" to the menu.`);
+        setNotice(`Added "${result.service.name}" to the menu.`);
       }
       dialogRef.current?.close();
     } finally {
@@ -129,12 +121,9 @@ export function ServicesManager({ services, onChange }: ServicesManagerProps) {
     if (!confirm(`Delete service "${service.name}"?`)) return;
     setError("");
     setNotice("");
-    const res = await fetch(`/api/admin/services/${service.id}`, {
-      method: "DELETE",
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      setError(data.error || "Unable to delete service.");
+    const result = await adminDeleteServiceApi(service.id);
+    if (!result.ok) {
+      setError(result.error || "Unable to delete service.");
       return;
     }
     onChange(services.filter((s) => s.id !== service.id));

@@ -13,12 +13,12 @@ import {
   formatCurrency,
   toIsoDateString,
 } from "@/lib/format";
-
-interface SlotAvailability {
-  time: string;
-  available: boolean;
-  reason?: string;
-}
+import { assetUrl } from "@/lib/default-data";
+import {
+  createPublicBookingApi,
+  fetchAvailabilityApi,
+  type SlotAvailability,
+} from "@/lib/cms-client";
 
 interface BookingClientProps {
   settings: SiteSettings;
@@ -159,21 +159,18 @@ export function BookingClient({
     async function fetchAvailability() {
       setLoadingSlots(true);
       try {
-        const res = await fetch(
-          `/api/availability?date=${encodeURIComponent(
-            selectedDate
-          )}&staffId=${encodeURIComponent(String(selectedStaffId))}`
+        const nextSlots = await fetchAvailabilityApi(
+          selectedDate,
+          selectedStaffId
         );
-        if (!res.ok) return;
-        const data = (await res.json()) as { slots: SlotAvailability[] };
         if (cancelled) return;
-        setSlots(data.slots);
+        setSlots(nextSlots);
         setSelectedTime((prev) => {
-          const stillValid = data.slots.find(
+          const stillValid = nextSlots.find(
             (s) => s.time === prev && s.available
           );
           if (stillValid) return prev;
-          const firstOpen = data.slots.find((s) => s.available);
+          const firstOpen = nextSlots.find((s) => s.available);
           return firstOpen ? firstOpen.time : "";
         });
       } finally {
@@ -274,40 +271,28 @@ export function BookingClient({
 
     setSubmitting(true);
     try {
-      const res = await fetch("/api/bookings", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          service_id: selectedServiceId,
-          staff_id: selectedStaffId === "any" ? 0 : selectedStaffId,
-          booking_date: selectedDate,
-          booking_time: selectedTime,
-          client_name: clientName,
-          client_email: clientEmail,
-          client_phone: clientPhone,
-          notes,
-        }),
+      const result = await createPublicBookingApi({
+        service_id: selectedServiceId,
+        staff_id: selectedStaffId === "any" ? 0 : selectedStaffId,
+        booking_date: selectedDate,
+        booking_time: selectedTime,
+        client_name: clientName,
+        client_email: clientEmail,
+        client_phone: clientPhone,
+        notes,
       });
 
-      const data = await res.json();
-      if (!res.ok) {
-        setSubmitError(data.error || "Unable to confirm appointment.");
+      if (!result.ok || !result.booking) {
+        setSubmitError(result.error || "Unable to confirm appointment.");
         return;
       }
 
-      setConfirmedBooking(data.booking);
-      // Refresh availability so newly booked slot disappears immediately
-      const availRes = await fetch(
-        `/api/availability?date=${encodeURIComponent(
-          selectedDate
-        )}&staffId=${encodeURIComponent(String(selectedStaffId))}`
+      setConfirmedBooking(result.booking);
+      const nextSlots = await fetchAvailabilityApi(
+        selectedDate,
+        selectedStaffId
       );
-      if (availRes.ok) {
-        const availData = (await availRes.json()) as {
-          slots: SlotAvailability[];
-        };
-        setSlots(availData.slots);
-      }
+      setSlots(nextSlots);
     } catch {
       setSubmitError("Network error while booking. Please try again.");
     } finally {
@@ -473,7 +458,7 @@ export function BookingClient({
                       className="visually-hidden"
                     />
                     <img
-                      src={member.image_url}
+                      src={assetUrl(member.image_url)}
                       alt={member.name}
                       className="w-11 h-11 rounded-full object-cover grayscale shrink-0"
                     />
